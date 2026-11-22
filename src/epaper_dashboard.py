@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Pi Zero W e-paper dashboard with COSY BARO and DHT22 measurements."""
 
@@ -19,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from dashboard_config import load_config
 from pressure_history import calculate_trend, save_measurement
+from udp_diagnostics import send_stage
 
 CONFIG = load_config()
 COSY_BARO_URL = CONFIG["cosy_baro_url"]
@@ -321,7 +321,9 @@ def draw_box(draw, xy, title, lines, font, title_font):
 
 
 def render_dashboard():
+    send_stage("COSY_BARO_FETCH_START")
     cosy, cosy_ok = fetch_cosy_baro()
+    send_stage("COSY_BARO_FETCH_DONE")
     pressure_trend = None
 
     if cosy and cosy_ok:
@@ -333,7 +335,9 @@ def render_dashboard():
 
         if cosy_baro_status(cosy, cosy_ok) == "ONLINE":
             pressure_trend = calculate_trend(history)
+    send_stage("DHT22_FETCH_START")
     sensor, sensor_ok = fetch_dht22()
+    send_stage("DHT22_FETCH_DONE")
     load1, load5, _ = os.getloadavg()
 
     image = Image.new("1", (DISPLAY_WIDTH, DISPLAY_HEIGHT), 255)
@@ -463,6 +467,7 @@ def render_dashboard():
         draw.text((20, 241), "--.- C", font=big_font, fill=0)
         draw.text((211, 241), "--.- %", font=big_font, fill=0)
 
+    send_stage("IMAGE_RENDERED")
     return image
 
 
@@ -471,14 +476,24 @@ def update_epaper(epd, image):
     update_failed = False
 
     try:
+        send_stage("EPD_INIT_START")
         epd.init()
+        send_stage("EPD_INIT_DONE")
+
+        send_stage("EPD_DISPLAY_START")
         epd.display(epd.getbuffer(image))
+        send_stage("EPD_DISPLAY_DONE")
+
     except BaseException:
         update_failed = True
         raise
+
     finally:
         try:
+            send_stage("EPD_SLEEP_START")
             epd.sleep()
+            send_stage("EPD_SLEEP_DONE")
+
         except Exception:
             logging.exception("Failed to put e-paper display to sleep")
             if not update_failed:
@@ -494,12 +509,16 @@ def main():
     )
     args = parser.parse_args()
 
+    send_stage("DASHBOARD_START")
+
     image = render_dashboard()
 
     if args.preview:
         preview_path = Path("weather_dashboard_preview.png")
         image.save(preview_path)
+        send_stage("PREVIEW_SAVED")
         print(f"Preview saved: {preview_path.resolve()}")
+        send_stage("DASHBOARD_FINISHED")
         return
 
     # Import the existing working Waveshare driver only for display mode.
@@ -508,6 +527,8 @@ def main():
 
     epd = epd4in2.EPD()
     update_epaper(epd, image)
+
+    send_stage("DASHBOARD_FINISHED")
 
 
 if __name__ == "__main__":
