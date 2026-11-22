@@ -21,3 +21,7 @@ config.local.json
 
 # Runtime sensor history
 /data/pressure_history.json
+
+# Diagnostic runtime logs
+/diagnostics/**/*.csv
+/diagnostics/**/*.log
