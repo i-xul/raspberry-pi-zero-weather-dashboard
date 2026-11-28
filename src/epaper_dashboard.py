@@ -109,22 +109,43 @@ def load_last_good():
 def save_last_good(data):
     temp_path = DHT22_STATE_FILE.with_suffix(".tmp")
     try:
+        send_stage("DHT22_CACHE_WRITE_START")
         temp_path.write_text(json.dumps(data), encoding="utf-8")
+        send_stage("DHT22_CACHE_WRITE_DONE")
+
+        send_stage("DHT22_CACHE_REPLACE_START")
         os.replace(temp_path, DHT22_STATE_FILE)
+        send_stage("DHT22_CACHE_REPLACE_DONE")
+
     except OSError as exc:
+        send_stage("DHT22_CACHE_SAVE_ERROR")
         logging.warning("Could not save DHT22 state: %s", exc)
         try:
+            send_stage("DHT22_CACHE_CLEANUP_START")
             temp_path.unlink(missing_ok=True)
+            send_stage("DHT22_CACHE_CLEANUP_DONE")
         except OSError:
+            send_stage("DHT22_CACHE_CLEANUP_ERROR")
             pass
 
 
 def fetch_dht22():
+    send_stage("DHT22_CACHE_READ_START")
     last_good = load_last_good()
+    send_stage("DHT22_CACHE_READ_DONE")
+
     try:
+        send_stage("DHT22_HTTP_START")
         response = requests.get(DHT22_URL, timeout=(5, 12))
+        send_stage("DHT22_HTTP_DONE")
+
         response.raise_for_status()
+
+        send_stage("DHT22_JSON_START")
         payload = response.json()
+        send_stage("DHT22_JSON_DONE")
+
+        send_stage("DHT22_VALIDATION_START")
 
         if payload.get("status") != "ok":
             raise ValueError("Sensor status is not ok")
@@ -144,11 +165,22 @@ def fetch_dht22():
                 timespec="seconds"
             ),
         }
+
+        send_stage("DHT22_VALIDATION_DONE")
+
         save_last_good(data)
+        send_stage("DHT22_FETCH_SUCCESS")
         return data, True
 
     except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        send_stage("DHT22_FETCH_ERROR")
         logging.warning("DHT22 request failed: %s", exc)
+
+        if last_good is not None:
+            send_stage("DHT22_FALLBACK_CACHE")
+        else:
+            send_stage("DHT22_FALLBACK_NO_DATA")
+
         return last_good, False
 
 
