@@ -24,6 +24,7 @@ BAUD_RATE = termios.B115200
 RECONNECT_DELAY = 5
 READ_SIZE = 4096
 MAX_LINE_SIZE = 16384
+PARTIAL_LINE_TIMEOUT = 2.0
 
 LOG_MAX_BYTES = 10 * 1024 * 1024
 LOG_BACKUP_COUNT = 15
@@ -114,6 +115,7 @@ def log_uart_line(logger, data, event_type="UART"):
 
 def receive_serial(fd, logger):
     buffer = bytearray()
+    last_data_at = None
 
     try:
         while True:
@@ -125,6 +127,20 @@ def receive_serial(fd, logger):
             )
 
             if not readable:
+                if (
+                    buffer
+                    and last_data_at is not None
+                    and time.monotonic() - last_data_at
+                    >= PARTIAL_LINE_TIMEOUT
+                ):
+                    log_uart_line(
+                        logger,
+                        bytes(buffer),
+                        "UART_PARTIAL_TIMEOUT",
+                    )
+                    buffer.clear()
+                    last_data_at = None
+
                 continue
 
             try:
@@ -139,6 +155,7 @@ def receive_serial(fd, logger):
                     "Serial connection closed",
                 )
 
+            last_data_at = time.monotonic()
             buffer.extend(data)
 
             while True:
@@ -159,6 +176,9 @@ def receive_serial(fd, logger):
                     "UART_PARTIAL",
                 )
                 buffer.clear()
+
+            if not buffer:
+                last_data_at = None
 
     finally:
         if buffer:
