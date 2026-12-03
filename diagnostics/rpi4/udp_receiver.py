@@ -17,7 +17,7 @@ logger.setLevel(logging.INFO)
 
 handler = RotatingFileHandler(
     LOG_FILE,
-    maxBytes=1024 * 1024,
+    maxBytes=10 * 1024 * 1024,
     backupCount=2,
     encoding="utf-8"
 )
