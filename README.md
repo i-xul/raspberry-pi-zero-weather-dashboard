@@ -386,9 +386,9 @@ The trend is displayed next to the current atmospheric pressure value.
 
 | Indicator | Meaning |
 |---|---|
-| ↗ | Rising atmospheric pressure |
-| → | Stable atmospheric pressure |
-| ↘ | Falling atmospheric pressure |
+| ↗&#xFE0E; | Rising atmospheric pressure |
+| →&#xFE0E; | Stable atmospheric pressure |
+| ↘&#xFE0E; | Falling atmospheric pressure |
 
 ### Trend configuration
 
@@ -1294,6 +1294,69 @@ Potential future improvements include:
 - Optional comparison with the available Raspberry Pi Zero 2 W.
 
 The immediate objective is to continue normal dashboard operation and original application development while retaining sufficient diagnostic coverage to investigate any recurrence of the previously observed system failure.
+
+## Planned RuuviTag integration
+
+A RuuviTag Bluetooth Low Energy (BLE) environmental sensor is planned as an additional measurement source for the e-paper weather dashboard.
+
+**Status: Planned — awaiting sensor acquisition.**
+
+### Proposed architecture
+
+The initial design is to receive RuuviTag BLE advertisements on the Raspberry Pi 4 and expose decoded measurements through a local API.
+
+The Raspberry Pi Zero W would retrieve these measurements through the existing local network infrastructure.
+
+This approach would avoid introducing continuous Bluetooth scanning on the resource-constrained dashboard device.
+
+The final receiver architecture will be evaluated after the sensor has been acquired.
+
+### Potential measurements
+
+Depending on the selected RuuviTag model and supported data format:
+
+- Temperature.
+- Relative humidity.
+- Atmospheric pressure.
+- Battery voltage.
+- Bluetooth signal strength (RSSI).
+- Measurement timestamp and freshness.
+- Acceleration data, if required by future applications.
+
+The final dashboard layout and displayed measurements will be determined during implementation.
+
+### Implementation roadmap
+
+- [ ] Acquire a RuuviTag sensor.
+- [ ] Identify the sensor model and supported BLE data format.
+- [ ] Verify Bluetooth reception on the Raspberry Pi 4.
+- [ ] Evaluate available RuuviTag decoding libraries.
+- [ ] Implement measurement collection.
+- [ ] Implement a local measurement API.
+- [ ] Add RuuviTag configuration to the dashboard.
+- [ ] Implement measurement validation.
+- [ ] Implement measurement freshness monitoring.
+- [ ] Implement last-known-good measurement fallback.
+- [ ] Design an additional e-paper measurement section.
+- [ ] Add automated tests.
+- [ ] Verify physical display operation.
+- [ ] Evaluate resource usage and long-term stability.
+- [ ] Document the completed integration.
+
+### Design objectives
+
+- Preserve the existing COSY BARO and DHT22 functionality.
+- Minimize additional resource consumption on the Raspberry Pi Zero W.
+- Reuse the existing measurement validation and fallback architecture where appropriate.
+- Maintain reliable operation without requiring an external cloud service.
+- Keep deployment-specific settings separate from application source code.
+
+Implementation will begin after the sensor has been acquired.
+
+### References
+
+- [Ruuvi](https://ruuvi.com/)
+- [Ruuvi developer documentation](https://docs.ruuvi.com/)
 
 ## Credits
 
